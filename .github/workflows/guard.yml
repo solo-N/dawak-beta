@@ -1,0 +1,49 @@
+name: Secret guard
+
+# This repository is public. The app's signing key and its password live in
+# repository secrets, never in the tree, and this job is what makes a mistake
+# loud instead of permanent: it fails the push that carries a keystore, a key
+# file, an env file or a long base64 run.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: No keystore, key or env file is tracked
+        run: |
+          set -e
+          bad=$(git ls-files | grep -Ei '\.(jks|keystore|p12|pfx|pem|key|b64)$|(^|/)key\.properties$|(^|/)\.env($|\.)|(^|/)id_(rsa|ed25519)(\.pub)?$|google-services\.json|GoogleService-Info\.plist' || true)
+          if [ -n "$bad" ]; then
+            echo "::error::these tracked files must never be in this repository:"
+            echo "$bad"
+            exit 1
+          fi
+          echo "no keystore, key or env file is tracked"
+
+      - name: No long base64 run in a tracked text file
+        run: |
+          set -e
+          fail=0
+          while IFS= read -r f; do
+            case "$f" in
+              *.png|*.jpg|*.jpeg|*.webp|*.gif|*.ico|*.ttf|*.otf|*.so|*.jar|*.zip|*.gz|*.pdf|*.db|*.apk|*.mp3|*.wav) continue ;;
+              shorebird.yaml) continue ;;
+            esac
+            if grep -aqE '[A-Za-z0-9+/]{200,}={0,2}' "$f"; then
+              echo "::error::$f carries a base64 run of 200 characters or more, which is what a key or a token looks like"
+              fail=1
+            fi
+          done < <(git ls-files)
+          exit $fail
+
+      - name: Say what the one exception is
+        run: |
+          echo "shorebird.yaml is exempt on purpose: it holds the app id and the"
+          echo "public patch-verification key, both of which are safe to publish."
+          echo "The private key never leaves the vault."

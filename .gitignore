@@ -1,0 +1,20 @@
+# Nothing secret belongs in this repository. It is public.
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+key.properties
+**/key.properties
+.env
+.env.*
+*.b64
+**/google-services.json
+**/GoogleService-Info.plist
+
+# Build output
+build/
+.dart_tool/
+.flutter-plugins
+*.apk
