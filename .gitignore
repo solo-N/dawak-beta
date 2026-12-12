@@ -18,3 +18,8 @@ build/
 .dart_tool/
 .flutter-plugins
 *.apk
+
+# His medicine catalogue and price list never enter this repository.
+# The public build carries no seed; his catalogue arrives through CSV import.
+assets/seed/
+**/assets/seed/

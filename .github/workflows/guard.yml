@@ -42,6 +42,27 @@ jobs:
           done < <(git ls-files)
           exit $fail
 
+      - name: No seed asset is tracked, and none reaches the APK
+        run: |
+          set -e
+          bad=$(git ls-files | grep -E '(^|/)assets/seed/' || true)
+          if [ -n "$bad" ]; then
+            echo "::error::his catalogue and price list must never be in this repository:"
+            echo "$bad"
+            exit 1
+          fi
+          echo "no seed asset is tracked"
+          # And the built file must not carry one either: a seed inside a public
+          # APK is a publication of his catalogue, whatever the repository says.
+          apk=$(ls build/app/outputs/flutter-apk/*.apk 2>/dev/null | head -1 || true)
+          if [ -n "$apk" ]; then
+            if unzip -l "$apk" | grep -qiE 'assets/.*/seed/'; then
+              echo "::error::$apk carries a seed asset; do not publish it"
+              exit 1
+            fi
+            echo "the built APK carries no seed asset"
+          fi
+
       - name: Say what the one exception is
         run: |
           echo "shorebird.yaml is exempt on purpose: it holds the app id and the"
