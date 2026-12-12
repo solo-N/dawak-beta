@@ -73,7 +73,12 @@ jobs:
           key="$RUNNER_TEMP/keys/dawak-beta.p12"
           printf '%s' "$K01""$K02""$K03""$K04""$K05""$K06""$K07""$K08""$K09""$K10""$K11""$K12""$K13""$K14""$K15""$K16""$K17""$K18""$K19""$K20""$K21""$K22""$K23""$K24""$K25""$K26""$K27""$K28""$K29" | base64 -d > "$key"
           chmod 600 "$key"
-          echo "keystore bytes: $(wc -c < "$key")  sha256: $(sha256sum "$key" | cut -c1-16)"
+          bytes=$(wc -c < "$key")
+          echo "keystore bytes: $bytes  sha256: $(sha256sum "$key" | cut -c1-16)"
+          # A missing, duplicated or out-of-order piece shows up here as the wrong
+          # size, which is the only thing that can go wrong with the join.
+          test "$bytes" -eq 2704 || {
+            echo "the assembled keystore is $bytes bytes, expected 2704: a piece is missing, repeated or out of order"; exit 1; }
           cat > android/key.properties <<EOF
           storeFile=$key
           storePassword=${{ secrets.KEYSTORE_PASSWORD }}
