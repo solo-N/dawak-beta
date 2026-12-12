@@ -31,16 +31,51 @@ jobs:
           channel: stable
           cache: true
 
+      # The signing key is kept as 29 secrets, not one, because the vault that
+      # holds it hands out at most 128 characters at a time. Each piece is one
+      # secret, and they are joined here in order. Do not "tidy" this into a
+      # single secret: the key cannot be stored that way, and signing breaks
+      # silently if the order or the count changes.
       - name: Put the signing key where Gradle expects it
         env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          K01: ${{ secrets.KEYSTORE_PIECE_01 }}
+          K02: ${{ secrets.KEYSTORE_PIECE_02 }}
+          K03: ${{ secrets.KEYSTORE_PIECE_03 }}
+          K04: ${{ secrets.KEYSTORE_PIECE_04 }}
+          K05: ${{ secrets.KEYSTORE_PIECE_05 }}
+          K06: ${{ secrets.KEYSTORE_PIECE_06 }}
+          K07: ${{ secrets.KEYSTORE_PIECE_07 }}
+          K08: ${{ secrets.KEYSTORE_PIECE_08 }}
+          K09: ${{ secrets.KEYSTORE_PIECE_09 }}
+          K10: ${{ secrets.KEYSTORE_PIECE_10 }}
+          K11: ${{ secrets.KEYSTORE_PIECE_11 }}
+          K12: ${{ secrets.KEYSTORE_PIECE_12 }}
+          K13: ${{ secrets.KEYSTORE_PIECE_13 }}
+          K14: ${{ secrets.KEYSTORE_PIECE_14 }}
+          K15: ${{ secrets.KEYSTORE_PIECE_15 }}
+          K16: ${{ secrets.KEYSTORE_PIECE_16 }}
+          K17: ${{ secrets.KEYSTORE_PIECE_17 }}
+          K18: ${{ secrets.KEYSTORE_PIECE_18 }}
+          K19: ${{ secrets.KEYSTORE_PIECE_19 }}
+          K20: ${{ secrets.KEYSTORE_PIECE_20 }}
+          K21: ${{ secrets.KEYSTORE_PIECE_21 }}
+          K22: ${{ secrets.KEYSTORE_PIECE_22 }}
+          K23: ${{ secrets.KEYSTORE_PIECE_23 }}
+          K24: ${{ secrets.KEYSTORE_PIECE_24 }}
+          K25: ${{ secrets.KEYSTORE_PIECE_25 }}
+          K26: ${{ secrets.KEYSTORE_PIECE_26 }}
+          K27: ${{ secrets.KEYSTORE_PIECE_27 }}
+          K28: ${{ secrets.KEYSTORE_PIECE_28 }}
+          K29: ${{ secrets.KEYSTORE_PIECE_29 }}
         run: |
           set -euo pipefail
           install -d "$RUNNER_TEMP/keys"
-          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/keys/dawak-beta.p12"
-          chmod 600 "$RUNNER_TEMP/keys/dawak-beta.p12"
+          key="$RUNNER_TEMP/keys/dawak-beta.p12"
+          printf '%s' "$K01""$K02""$K03""$K04""$K05""$K06""$K07""$K08""$K09""$K10""$K11""$K12""$K13""$K14""$K15""$K16""$K17""$K18""$K19""$K20""$K21""$K22""$K23""$K24""$K25""$K26""$K27""$K28""$K29" | base64 -d > "$key"
+          chmod 600 "$key"
+          echo "keystore bytes: $(wc -c < "$key")  sha256: $(sha256sum "$key" | cut -c1-16)"
           cat > android/key.properties <<EOF
-          storeFile=$RUNNER_TEMP/keys/dawak-beta.p12
+          storeFile=$key
           storePassword=${{ secrets.KEYSTORE_PASSWORD }}
           keyPassword=${{ secrets.KEY_PASSWORD }}
           keyAlias=${{ secrets.KEY_ALIAS }}
